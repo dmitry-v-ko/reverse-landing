@@ -37,23 +37,61 @@
     --cc-link-color: #E8EEF2;
   }
   #cc-main .cm--bar { border-top: 1px solid #E8EEF233; }
+  .cookie-settings-link {
+    border: 0;
+    padding: 0;
+    background: none;
+    color: rgba(232,238,242,.6);
+    font: 12px 'Geist Mono', monospace;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .cookie-settings-link:hover { color: #fff; }
+  .cookie-settings-link:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+  .waitlist-consent {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    flex-basis: 100%;
+    color: rgba(232,238,242,.8);
+    font-size: 14px;
+    line-height: 1.5;
+    text-align: left;
+    cursor: pointer;
+  }
+  .waitlist-consent input { margin: .25em 0 0; accent-color: #E8EEF2; }
 </style>
 <script defer src="assets/vendor/cookieconsent/cookieconsent.umd.js"></script>
 <script defer src="assets/analytics-consent.js"></script>
 <script>
-  function loadPostHogPageViews() {
+  function initializePostHog(beforeSend) {
     !function(t,e){var o,n,p,r;e.__SV||(window.posthog && window.posthog.__loaded)||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}p||((p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",p.onerror=function(){p=null},(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r));var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],Object.defineProperty(u,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e}}),Object.defineProperty(u.people,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(){return u.toString(1)+".people (stub)"}}),o="af cf hf df pf mf init ev iv Vf Qf ov Dh tv lv Xf zf capture Ju getExtension nv rs Kf Yf calculateEventProperties pv gv register register_once register_for_session unregister unregister_for_session bv Uf yv getFeatureFlag getFeatureFlagPayload getFeatureFlagResult getAllFeatureFlags isFeatureEnabled reloadFeatureFlags updateFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSurveysLoaded onSessionId getSurveys getActiveMatchingSurveys renderSurvey displaySurvey cancelPendingSurvey canRenderSurveyAsync Wf Jf identify setPersonProperties unsetPersonProperties group resetGroups setGroupPropertiesForFlags resetGroupPropertiesForFlags reset wv shutdown setIdentity clearIdentity get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted markUserActivity captureException addExceptionStep captureLog startExceptionAutocapture stopExceptionAutocapture loadToolbar get_property getSessionProperty fv hv createPersonProfile setInternalOrTestUser vv xf kf opt_in_capturing opt_out_capturing Sf has_opted_in_capturing has_opted_out_capturing get_explicit_consent_status is_capturing clear_opt_in_out_capturing Sv av debug Lh xt getPageViewId captureTraceFeedback captureTraceMetric jf".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
     window.posthog.init('phc_wEjfZQrYsnHdAFNxbofhowGrN2r7LaoGi9j4hdpZYRhu', {
       api_host: 'https://eu.i.posthog.com',
       defaults: '2026-08-30',
       person_profiles: 'identified_only',
+      persistence: 'localStorage',
+      opt_out_capturing_by_default: true,
+      opt_out_persistence_by_default: true,
       autocapture: false,
       capture_pageview: false,
       capture_pageleave: false,
+      capture_heatmaps: false,
+      capture_dead_clicks: false,
+      capture_exceptions: false,
+      capture_performance: false,
+      rageclick: false,
       disable_session_recording: true,
+      disable_surveys: true,
+      disable_conversations: true,
+      disable_web_experiments: true,
+      disable_external_dependency_loading: true,
+      advanced_disable_flags: true,
+      save_campaign_params: false,
+      save_referrer: false,
+      before_send: beforeSend,
     });
-    window.posthog.opt_in_capturing({ captureEventName: false });
-    window.posthog.capture('$pageview');
   }
 </script>
 </head>
@@ -419,6 +457,7 @@ a:hover{color:#ffffff;}
           <form onsubmit="{{ submitHero }}" style="display:flex;flex-wrap:wrap;gap:10px;max-width:480px;">
             <input type="email" required="" autofocus="" name="email" value="{{ heroEmail }}" onchange="{{ onHeroEmail }}" placeholder="Email" aria-label="Email" style="flex:1 1 220px;height:56px;padding:0 22px;border-radius:100px;border:1px solid rgba(232,238,242,0.3);background:rgba(7,12,16,0.5);color:#E8EEF2;font-family:'Geist',Inter,system-ui,sans-serif;font-size:16px;outline:none;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);">
             <button type="submit" style="height:56px;padding:0 28px;border-radius:100px;border:none;background:#E8EEF2;color:#070C10;font-family:'Geist',Inter,system-ui,sans-serif;font-size:17px;font-weight:700;cursor:pointer;transition:transform .12s ease, background .2s ease;" style-hover="background:#ffffff;" style-active="transform:scale(.95);">Join →</button>
+            <label class="waitlist-consent"><input type="checkbox" name="waitlistConsent" required=""> I agree to receive an email invitation to the read-only beta.</label>
           </form>
         </sc-if>
         <sc-if value="{{ heroLeadDone }}" hint-placeholder-val="{{ false }}">
@@ -646,6 +685,7 @@ a:hover{color:#ffffff;}
         <form onsubmit="{{ submitClose }}" style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;width:100%;max-width:480px;">
           <input type="email" required="" autofocus="" name="email" value="{{ closeEmail }}" onchange="{{ onCloseEmail }}" placeholder="Email" aria-label="Email" style="flex:1 1 240px;height:56px;padding:0 22px;border-radius:100px;border:1px solid rgba(232,238,242,0.3);background:rgba(7,12,16,0.5);color:#E8EEF2;font-family:'Geist',Inter,system-ui,sans-serif;font-size:16px;outline:none;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);">
           <button type="submit" style="height:56px;padding:0 34px;border-radius:100px;border:none;background:#E8EEF2;color:#070C10;font-family:'Geist',Inter,system-ui,sans-serif;font-size:17px;font-weight:700;cursor:pointer;transition:transform .12s ease, background .2s ease;" style-hover="background:#ffffff;" style-active="transform:scale(.95);">Join →</button>
+          <label class="waitlist-consent"><input type="checkbox" name="waitlistConsent" required=""> I agree to receive an email invitation to the read-only beta.</label>
         </form>
       </sc-if>
       <sc-if value="{{ closeLeadDone }}" hint-placeholder-val="{{ false }}">
@@ -667,12 +707,11 @@ a:hover{color:#ffffff;}
     <div style="margin:24px 0 0;padding-top:24px;border-top:1px solid rgba(232,238,242,.1);">
       <div style="font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#9CC3D9;margin-bottom:16px;">Regulatory disclosure</div>
       <div style="display:grid;grid-template-columns:{{ split3 }};gap:16px clamp(24px,3vw,40px);font-size:13px;line-height:1.6;color:rgba(232,238,242,.45);">
-        <p style="margin:0;">re:verse is a product of TARAKA HOLDING LTD, Cyprus, reg. no. HE 447833. TARAKA HOLDING LTD is not a bank or e-money institution. Payment services are provided by licensed partners. <a href="/legal" style="font-family:'Geist Mono',monospace;font-size:12px;color:rgba(232,238,242,.6);text-decoration:underline;text-underline-offset:3px;" style-hover="color:#ffffff;">Legal notice</a> · <a href="/terms" style="font-family:'Geist Mono',monospace;font-size:12px;color:rgba(232,238,242,.6);text-decoration:underline;text-underline-offset:3px;" style-hover="color:#ffffff;">Terms and Conditions</a> · <a href="/cookies" style="font-family:'Geist Mono',monospace;font-size:12px;color:rgba(232,238,242,.6);text-decoration:underline;text-underline-offset:3px;" style-hover="color:#ffffff;">Cookies Policy</a></p>
+        <p style="margin:0;">re:verse is a product of TARAKA HOLDING LTD, Cyprus, reg. no. HE 447833. TARAKA HOLDING LTD is not a bank or e-money institution. Payment services are provided by licensed partners. <a href="/legal" style="font-family:'Geist Mono',monospace;font-size:12px;color:rgba(232,238,242,.6);text-decoration:underline;text-underline-offset:3px;" style-hover="color:#ffffff;">Legal notice</a> · <a href="/terms" style="font-family:'Geist Mono',monospace;font-size:12px;color:rgba(232,238,242,.6);text-decoration:underline;text-underline-offset:3px;" style-hover="color:#ffffff;">Terms and Conditions</a> · <a href="/cookies" style="font-family:'Geist Mono',monospace;font-size:12px;color:rgba(232,238,242,.6);text-decoration:underline;text-underline-offset:3px;" style-hover="color:#ffffff;">Cookies Policy</a> · <button type="button" class="cookie-settings-link" data-cookie-settings>Cookie Settings</button></p>
         <p style="margin:0;">For users in the European Economic Area, payment services are provided by Equals Money Europe SA, authorised by the National Bank of Belgium.</p>
         <p style="margin:0;">For users with a UK market account, payment services are provided by Equals Money Plc. Equals Money Plc is authorised as a Payment Institution by the Financial Conduct Authority (FCA) with Firm Reference Number (FRN) 488396. Company registered in England &amp; Wales No. 05539698. Registered Office: 3rd Floor, Vintners’ Place, 68 Upper Thames St, London, EC4V 3BJ.</p>
       </div>
     </div>
-    <button type="button" data-cookie-settings style="font:inherit;font-size:13px;color:rgba(232,238,242,.72);background:none;border:0;padding:0;margin-top:16px;text-decoration:underline;cursor:pointer;">Cookie settings</button>
   </div>
 
 </div>
@@ -761,20 +800,33 @@ class Component extends DCLogic {
 
   submitLead = async (e, source, doneKey, emailKey) => {
     e.preventDefault();
-    const email = (e.target.email.value || '').trim();
-    if (!email) return;
+    const form = e.currentTarget;
+    const email = form.elements.email.value.trim();
+    const consent = form.elements.waitlistConsent.checked;
+    if (!email || !consent) return;
+    const button = form.querySelector('[type="submit"]');
+    if (button.disabled) return;
+    button.disabled = true;
+    const parameters = new URLSearchParams(location.search);
+    const utm = {};
+    for (const key of ['utm_source', 'utm_medium', 'utm_campaign']) {
+      if (parameters.has(key)) utm[key] = parameters.get(key).slice(0, 150);
+    }
     try {
-      const r = await fetch('/api/read-only-beta/subscribe', {
+      const r = await fetch('/api/subscribe', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, source })
+        body: JSON.stringify({ email, source, consent, utm })
       });
-      if (!r.ok) throw new Error('subscribe failed: ' + r.status);
+      if (!r.ok || (await r.json()).saved !== 'loops') throw new Error('subscribe failed');
       this.setState({ [doneKey]: true, [emailKey]: '' });
     } catch (err) {
-      console.error(err);
       alert('Something went wrong. Please try again.');
+      return;
+    } finally {
+      button.disabled = false;
     }
+    window.dispatchEvent(new CustomEvent('reverse:lead-saved', { detail: { source, utm } }));
   };
 
   renderVals() {
