@@ -455,9 +455,9 @@ a:hover{color:#ffffff;}
         </sc-if>
         <sc-if value="{{ heroOpen }}" hint-placeholder-val="{{ false }}">
           <form onsubmit="{{ submitHero }}" style="display:flex;flex-wrap:wrap;gap:10px;max-width:480px;">
-            <input type="email" required="" autofocus="" name="email" value="{{ heroEmail }}" onchange="{{ onHeroEmail }}" placeholder="Email" aria-label="Email" style="flex:1 1 220px;height:56px;padding:0 22px;border-radius:100px;border:1px solid rgba(232,238,242,0.3);background:rgba(7,12,16,0.5);color:#E8EEF2;font-family:'Geist',Inter,system-ui,sans-serif;font-size:16px;outline:none;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);">
+            <input type="email" required="required" autofocus="" name="email" placeholder="Email" aria-label="Email" style="flex:1 1 220px;height:56px;padding:0 22px;border-radius:100px;border:1px solid rgba(232,238,242,0.3);background:rgba(7,12,16,0.5);color:#E8EEF2;font-family:'Geist',Inter,system-ui,sans-serif;font-size:16px;outline:none;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);">
             <button type="submit" style="height:56px;padding:0 28px;border-radius:100px;border:none;background:#E8EEF2;color:#070C10;font-family:'Geist',Inter,system-ui,sans-serif;font-size:17px;font-weight:700;cursor:pointer;transition:transform .12s ease, background .2s ease;" style-hover="background:#ffffff;" style-active="transform:scale(.95);">Join →</button>
-            <label class="waitlist-consent"><input type="checkbox" name="waitlistConsent" required=""> I agree to receive an email invitation to the read-only beta.</label>
+            <label class="waitlist-consent"><input type="checkbox" name="waitlistConsent" required="required"> I agree to receive an email invitation to the read-only beta.</label>
           </form>
         </sc-if>
         <sc-if value="{{ heroLeadDone }}" hint-placeholder-val="{{ false }}">
@@ -683,9 +683,9 @@ a:hover{color:#ffffff;}
       </sc-if>
       <sc-if value="{{ closeOpen }}" hint-placeholder-val="{{ false }}">
         <form onsubmit="{{ submitClose }}" style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;width:100%;max-width:480px;">
-          <input type="email" required="" autofocus="" name="email" value="{{ closeEmail }}" onchange="{{ onCloseEmail }}" placeholder="Email" aria-label="Email" style="flex:1 1 240px;height:56px;padding:0 22px;border-radius:100px;border:1px solid rgba(232,238,242,0.3);background:rgba(7,12,16,0.5);color:#E8EEF2;font-family:'Geist',Inter,system-ui,sans-serif;font-size:16px;outline:none;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);">
+          <input type="email" required="required" autofocus="" name="email" placeholder="Email" aria-label="Email" style="flex:1 1 240px;height:56px;padding:0 22px;border-radius:100px;border:1px solid rgba(232,238,242,0.3);background:rgba(7,12,16,0.5);color:#E8EEF2;font-family:'Geist',Inter,system-ui,sans-serif;font-size:16px;outline:none;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);">
           <button type="submit" style="height:56px;padding:0 34px;border-radius:100px;border:none;background:#E8EEF2;color:#070C10;font-family:'Geist',Inter,system-ui,sans-serif;font-size:17px;font-weight:700;cursor:pointer;transition:transform .12s ease, background .2s ease;" style-hover="background:#ffffff;" style-active="transform:scale(.95);">Join →</button>
-          <label class="waitlist-consent"><input type="checkbox" name="waitlistConsent" required=""> I agree to receive an email invitation to the read-only beta.</label>
+          <label class="waitlist-consent"><input type="checkbox" name="waitlistConsent" required="required"> I agree to receive an email invitation to the read-only beta.</label>
         </form>
       </sc-if>
       <sc-if value="{{ closeLeadDone }}" hint-placeholder-val="{{ false }}">
@@ -720,7 +720,7 @@ a:hover{color:#ffffff;}
 
 <script type="text/x-dc" data-dc-script="" data-props="{&quot;heroMotion&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Hero&quot;},&quot;heroGlow&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Hero&quot;}}">
 class Component extends DCLogic {
-  state = { soundOn: false, heroFormOpen: false, closeFormOpen: false, heroEmail: '', closeEmail: '', heroDone: false, closeDone: false, vw: (typeof window !== 'undefined' && window.innerWidth) || 1440 };
+  state = { soundOn: false, heroFormOpen: false, closeFormOpen: false, heroDone: false, closeDone: false, vw: (typeof window !== 'undefined' && window.innerWidth) || 1440 };
   onResize = () => this.setState({ vw: window.innerWidth });
   videoRef = React.createRef();
   stillRef = React.createRef();
@@ -798,7 +798,7 @@ class Component extends DCLogic {
     this.setState({ soundOn: turningOn });
   };
 
-  submitLead = async (e, source, doneKey, emailKey) => {
+  submitLead = async (e, source, doneKey) => {
     e.preventDefault();
     const form = e.currentTarget;
     const email = form.elements.email.value.trim();
@@ -819,7 +819,7 @@ class Component extends DCLogic {
         body: JSON.stringify({ email, source, consent, utm })
       });
       if (!r.ok || (await r.json()).saved !== 'loops') throw new Error('subscribe failed');
-      this.setState({ [doneKey]: true, [emailKey]: '' });
+      this.setState({ [doneKey]: true });
     } catch (err) {
       alert('Something went wrong. Please try again.');
       return;
@@ -864,16 +864,12 @@ class Component extends DCLogic {
       soundLabel: on ? 'sound on' : 'sound off',
       soundDotColor: on ? '#9CC3D9' : 'rgba(232,238,242,.35)',
       soundDotShadow: on ? '0 0 10px rgba(156,195,217,.9)' : 'none',
-      heroEmail: this.state.heroEmail,
-      onHeroEmail: (e) => this.setState({ heroEmail: e.target.value }),
-      submitHero: (e) => this.submitLead(e, 'v4-hero', 'heroDone', 'heroEmail'),
+      submitHero: (e) => this.submitLead(e, 'v4-hero', 'heroDone'),
       openHeroForm: () => this.setState({ heroFormOpen: true }),
       heroClosed: !this.state.heroFormOpen && !this.state.heroDone,
       heroOpen: this.state.heroFormOpen && !this.state.heroDone,
       heroLeadDone: this.state.heroDone,
-      closeEmail: this.state.closeEmail,
-      onCloseEmail: (e) => this.setState({ closeEmail: e.target.value }),
-      submitClose: (e) => this.submitLead(e, 'v4-closing', 'closeDone', 'closeEmail'),
+      submitClose: (e) => this.submitLead(e, 'v4-closing', 'closeDone'),
       openCloseForm: () => this.setState({ closeFormOpen: true }),
       closeClosed: !this.state.closeFormOpen && !this.state.closeDone,
       closeOpen: this.state.closeFormOpen && !this.state.closeDone,
