@@ -1,8 +1,10 @@
 const express = require('express');
 const { Pool } = require('pg');
+const { waitlistContact, saveWaitlistContact } = require('./waitlist');
+const { waitlistConversion } = require('./waitlist-conversions');
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: '8kb' }));
 // extensions: чтобы /terms отдавал public/terms.html
 app.use(express.static('public', { extensions: ['html'] }));
 
@@ -21,7 +23,7 @@ const ready = pool
       email TEXT NOT NULL UNIQUE,
       source TEXT,
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-    )`)
+    )`).then(() => pool.query('ALTER TABLE leads ADD COLUMN IF NOT EXISTS ad_id VARCHAR(20)'))
   : null;
 if (ready) ready.catch((err) => console.error('DB init failed:', err));
 
@@ -46,28 +48,40 @@ async function notifyTelegram(email, source) {
 }
 
 app.post('/api/subscribe', async (req, res) => {
-  if (!pool) return res.status(503).json({ error: 'db_not_configured' });
+  res.set('Cache-Control', 'no-store');
+  const { contact, error } = waitlistContact(req.body);
+  if (error) return res.status(400).json({ error });
+  const apiKey = process.env.LOOPS_API_KEY_REVERSE;
+  if (!apiKey) return res.status(503).json({ error: 'receiver_not_configured' });
 
-  const email = String(req.body?.email || '').trim().toLowerCase();
-  const source = String(req.body?.source || '').slice(0, 50);
-  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return res.status(400).json({ error: 'invalid_email' });
+  if (pool) {
+    try {
+      await ready;
+      const { email, adId = null } = contact;
+      const source = req.body.source;
+      const { rowCount } = await pool.query(
+        'INSERT INTO leads (email, source, ad_id) VALUES ($1, $2, $3) ON CONFLICT (email) DO NOTHING',
+        [email, source, adId]
+      );
+      if (!rowCount && adId) {
+        await pool.query('UPDATE leads SET ad_id = $2 WHERE email = $1 AND ad_id IS NULL', [email, adId]);
+      }
+      if (rowCount) notifyTelegram(email, source);
+    } catch (err) {
+      console.error('Waitlist database write failed:', err.code);
+      return res.status(500).json({ error: 'server_error' });
+    }
   }
 
   try {
-    await ready;
-    const result = await pool.query(
-      'INSERT INTO leads (email, source) VALUES ($1, $2) ON CONFLICT (email) DO NOTHING RETURNING id',
-      [email, source]
-    );
-    // уведомляем только о действительно новых email, ответ юзеру не задерживаем
-    if (result.rowCount > 0) notifyTelegram(email, source);
-    res.json({ ok: true });
+    res.json(await saveWaitlistContact(contact, apiKey));
   } catch (err) {
-    console.error('subscribe failed:', err);
-    res.status(500).json({ error: 'server_error' });
+    console.error('Loops waitlist delivery failed:', err.message);
+    res.status(502).json({ error: 'delivery_failed' });
   }
 });
+
+app.post('/api/waitlist/conversion', waitlistConversion());
 
 // Выгрузка лидов в CSV: /api/leads?key=<ADMIN_KEY>.
 // Работает только если в секретах задан ADMIN_KEY; иначе endpoint себя не выдаёт.
@@ -90,5 +104,9 @@ app.get('/api/leads', async (req, res) => {
   }
 });
 
-const port = process.env.PORT || 3000;
-app.listen(port, '0.0.0.0', () => console.log(`re:verse landing listening on :${port}`));
+if (require.main === module) {
+  const port = process.env.PORT || 3000;
+  app.listen(port, '0.0.0.0', () => console.log(`re:verse landing listening on :${port}`));
+}
+
+module.exports = app;
