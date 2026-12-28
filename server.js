@@ -23,7 +23,7 @@ const ready = pool
       email TEXT NOT NULL UNIQUE,
       source TEXT,
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-    )`).then(() => pool.query('ALTER TABLE leads ADD COLUMN IF NOT EXISTS ad_id VARCHAR(20)'))
+    )`)
   : null;
 if (ready) ready.catch((err) => console.error('DB init failed:', err));
 
@@ -57,15 +57,12 @@ app.post('/api/subscribe', async (req, res) => {
   if (pool) {
     try {
       await ready;
-      const { email, adId = null } = contact;
+      const { email } = contact;
       const source = req.body.source;
       const { rowCount } = await pool.query(
-        'INSERT INTO leads (email, source, ad_id) VALUES ($1, $2, $3) ON CONFLICT (email) DO NOTHING',
-        [email, source, adId]
+        'INSERT INTO leads (email, source) VALUES ($1, $2) ON CONFLICT (email) DO NOTHING',
+        [email, source]
       );
-      if (!rowCount && adId) {
-        await pool.query('UPDATE leads SET ad_id = $2 WHERE email = $1 AND ad_id IS NULL', [email, adId]);
-      }
       if (rowCount) notifyTelegram(email, source);
     } catch (err) {
       console.error('Waitlist database write failed:', err.code);

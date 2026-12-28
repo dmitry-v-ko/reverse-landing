@@ -1,6 +1,6 @@
 # Paid acquisition from landing to app
 
-Both landing systems send Meta’s `ad_id` and the creative’s `pair_id` to PostHog after analytics consent. After Loops accepts the form, `lead_saved` includes `waitlist_id`, the ID returned by the reVerse Loops contact upsert. The main site also keeps the first valid ad ID in its existing PostgreSQL lead record when `DATABASE_URL` is configured. A later untagged form does not clear the paid attribution in Loops.
+Both landing systems send Meta’s `ad_id` and the creative’s `pair_id` to PostHog after analytics consent. After Loops accepts the form, `lead_saved` includes `waitlist_id`, the ID returned by the reVerse Loops contact upsert. Loops stores the paid attribution. A later untagged form does not clear it.
 
 ## Connect the app backend
 
