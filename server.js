@@ -1,9 +1,10 @@
 const express = require('express');
 const { Pool } = require('pg');
 const { waitlistContact, saveWaitlistContact } = require('./waitlist');
+const { waitlistConversion } = require('./waitlist-conversions');
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: '8kb' }));
 // extensions: чтобы /terms отдавал public/terms.html
 app.use(express.static('public', { extensions: ['html'] }));
 
@@ -34,18 +35,20 @@ const readOnlyReady = pool?.query(`CREATE TABLE IF NOT EXISTS read_only_beta_lea
 if (readOnlyReady) readOnlyReady.catch((err) => console.error('Read-only beta DB init failed:', err));
 
 app.post(['/api/subscribe', '/api/read-only-beta/subscribe'], async (req, res) => {
+  res.set('Cache-Control', 'no-store');
   const { contact, error } = waitlistContact(req.body);
   if (error) return res.status(400).json({ error });
   const apiKey = process.env.LOOPS_API_KEY_REVERSE;
   if (!apiKey) return res.status(503).json({ error: 'receiver_not_configured' });
   try {
-    await saveWaitlistContact(contact, apiKey);
-    res.json({ ok: true, saved: 'loops' });
+    res.json(await saveWaitlistContact(contact, apiKey));
   } catch (err) {
     console.error('Loops waitlist delivery failed:', err.message);
     res.status(502).json({ error: 'delivery_failed' });
   }
 });
+
+app.post('/api/waitlist/conversion', waitlistConversion());
 
 // Выгрузка заявок, сохранённых до перехода в Loops: /api/leads?key=<ADMIN_KEY>.
 // Работает только если в секретах задан ADMIN_KEY; иначе endpoint себя не выдаёт.
@@ -86,5 +89,9 @@ app.get('/api/read-only-beta/leads', async (req, res) => {
   }
 });
 
-const port = process.env.PORT || 3000;
-app.listen(port, '0.0.0.0', () => console.log(`re:verse landing listening on :${port}`));
+if (require.main === module) {
+  const port = process.env.PORT || 3000;
+  app.listen(port, '0.0.0.0', () => console.log(`re:verse landing listening on :${port}`));
+}
+
+module.exports = app;

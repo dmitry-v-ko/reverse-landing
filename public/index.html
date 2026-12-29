@@ -803,30 +803,27 @@ class Component extends DCLogic {
     const form = e.currentTarget;
     const email = form.elements.email.value.trim();
     const consent = form.elements.waitlistConsent.checked;
-    if (!email || !consent) return;
     const button = form.querySelector('[type="submit"]');
-    if (button.disabled) return;
+    if (!email || !consent || button.disabled) return;
+    const attribution = window.reverseWaitlistAttribution?.() ?? {};
     button.disabled = true;
-    const parameters = new URLSearchParams(location.search);
-    const utm = {};
-    for (const key of ['utm_source', 'utm_medium', 'utm_campaign']) {
-      if (parameters.has(key)) utm[key] = parameters.get(key).slice(0, 150);
-    }
     try {
-      const r = await fetch('/api/subscribe', {
+      const response = await fetch('/api/subscribe', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, source, consent, utm })
+        body: JSON.stringify({ email, source, consent, ...attribution })
       });
-      if (!r.ok || (await r.json()).saved !== 'loops') throw new Error('subscribe failed');
+      const receipt = await response.json();
+      if (!response.ok || receipt.saved !== 'loops') throw new Error('subscribe failed');
       this.setState({ [doneKey]: true });
-    } catch (err) {
+      window.dispatchEvent(new CustomEvent('reverse:lead-saved', {
+        detail: { source, waitlistId: receipt.waitlist_id }
+      }));
+    } catch {
       alert('Something went wrong. Please try again.');
-      return;
     } finally {
       button.disabled = false;
     }
-    window.dispatchEvent(new CustomEvent('reverse:lead-saved', { detail: { source, utm } }));
   };
 
   renderVals() {

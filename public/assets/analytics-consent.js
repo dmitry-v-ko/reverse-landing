@@ -1,4 +1,32 @@
 (() => {
+  const utmKeys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
+  const adIdPattern = /^\d{16,20}$/;
+  const pairIdPattern = /^p[a-p]{16}$/;
+  const waitlistIdPattern = /^[a-zA-Z0-9_-]{1,128}$/;
+  const attributionStorage = 'reverse-attribution';
+  const parameters = new URLSearchParams(location.search);
+  const keys = [...utmKeys, 'ad_id'];
+  const attribution = {};
+  const copyAttribution = (read) => {
+    for (const key of keys) {
+      const value = read(key);
+      if (typeof value === 'string' && value && (key !== 'ad_id' || adIdPattern.test(value))) {
+        attribution[key] = value.slice(0, 150);
+      }
+    }
+  };
+  copyAttribution(key => parameters.get(key));
+  try {
+    if (keys.some(key => parameters.has(key))) {
+      sessionStorage.setItem(attributionStorage, JSON.stringify(attribution));
+    } else {
+      const saved = JSON.parse(sessionStorage.getItem(attributionStorage));
+      copyAttribution(key => saved?.[key]);
+    }
+  } catch {}
+  const { ad_id: adId, ...utm } = attribution;
+  window.reverseWaitlistAttribution = () => ({ utm: { ...utm }, ...(adId ? { ad_id: adId } : {}) });
+
   const consent = window.CookieConsent;
   if (!consent) return;
 
@@ -9,6 +37,13 @@
     'email', 'paid', 'cpc', 'social', 'organic', 'qa',
   ]);
   const analyticsUtmKeys = ['utm_source', 'utm_medium', 'utm_campaign'];
+  const production = ['revrs.ai', 'www.revrs.ai'].includes(location.hostname);
+  const landingProperties = { client_id: 'reverse', environment: production ? 'production' : 'staging', landing_version: 'main', $geoip_disable: true };
+  for (const key of analyticsUtmKeys) {
+    if (utm[key]) landingProperties[key] = trustedUtm.has(utm[key]) ? utm[key] : 'other';
+  }
+  if (production && pairIdPattern.test(utm.utm_content ?? '')) landingProperties.pair_id = utm.utm_content;
+  if (production && adId) landingProperties.ad_id = adId;
   let analyticsEnabled = false;
   let marketingEnabled = false;
   let pageViewCaptured = false;
@@ -32,7 +67,7 @@
   }
 
   function preparePostHogEvent(event) {
-    if (!analyticsEnabled || !event || !['$pageview', 'lead_saved'].includes(event.event)) return null;
+    if (!analyticsEnabled || !event || !['$pageview', 'landing_view', 'lead_saved'].includes(event.event)) return null;
     scrubUrls(event);
     return event;
   }
@@ -72,6 +107,7 @@
         window.posthog.opt_in_capturing({ captureEventName: false });
         if (!pageViewCaptured) {
           window.posthog.capture('$pageview');
+          if (production) window.posthog.capture('landing_view', landingProperties);
           pageViewCaptured = true;
         }
       } else {
@@ -106,14 +142,13 @@
     if (event.key === consentStorage || event.key === null) honorWithdrawal();
   });
   window.addEventListener('pageshow', honorWithdrawal);
-  window.addEventListener('reverse:lead-saved', (event) => {
+  window.addEventListener('reverse:lead-saved', event => {
+    honorWithdrawal();
     if (!analyticsEnabled) return;
-    const { source, utm } = event.detail;
-    const safeUtm = {};
-    for (const key of analyticsUtmKeys) {
-      if (utm[key]) safeUtm[key] = trustedUtm.has(utm[key]) ? utm[key] : 'other';
-    }
-    window.posthog.capture('lead_saved', { source, landing_version: 'main', ...safeUtm });
+    const { source, waitlistId } = event.detail;
+    const properties = { ...landingProperties, source };
+    if (production && typeof waitlistId === 'string' && waitlistIdPattern.test(waitlistId)) properties.waitlist_id = waitlistId;
+    window.posthog.capture('lead_saved', properties);
   });
 
   // Bar and preferences from GxG Landings Engine's ReVerse profile.
